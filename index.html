@@ -1,391 +1,566 @@
 <!DOCTYPE html>
 <html lang="ko">
+
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>당근 To-Do - 동네 할 일 관리</title>
-    <!-- Pretendard 폰트 적용 (당근 시스템 폰트) -->
-    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>mjin Daily Manager</title>
+    <link rel="stylesheet" href="style(2).css">
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
     <style>
-        /* 1. Karrot Seed Design Tokens */
-        :root {
-            --carrot-orange: #ff6600;
-            --carrot-orange-deep: #e14d00;
-            --carrot-orange-tint: #fff2ec;
-            
-            --gray-1000: #1a1c20; /* Near Black */
-            --gray-800: #555d6d;  /* Body Text */
-            --gray-700: #868b94;  /* Sub Text */
-            --gray-400: #dcdee3;  /* Border */
-            --gray-200: #f3f4f5;  /* Secondary BG */
-            --gray-100: #f7f8f9;  /* Subtle BG */
-            --white: #ffffff;
-            
-            --bg-layer-default: var(--white);
-            --stroke-subtle: rgba(0, 0, 0, 0.08);
-            --shadow-s2: 0px 2px 10px rgba(0, 0, 0, 0.10);
-            
-            --radius-8: 8px;
-            --radius-12: 12px;
-            --radius-20: 20px;
-            --radius-pill: 9999px;
+        /* 추가된 메모 수정 관련 스타일 */
+        .memo-item {
+            flex-direction: column !important;
+            align-items: flex-start !important;
+            gap: 8px;
         }
 
-        /* Dark Mode Semantic Remapping */
-        [data-theme="dark"] {
-            --bg-layer-default: #111827;
-            --gray-1000: #f9fafb;
-            --gray-800: #d1d5db;
-            --gray-700: #9ca3af;
-            --gray-400: #374151;
-            --gray-200: #1f2937;
-            --gray-100: #111827;
-            --carrot-orange-tint: #2d1a0a;
-            --stroke-subtle: rgba(255, 255, 255, 0.08);
-        }
-
-        /* 2. Base Layout */
-        * {
-            margin: 0; padding: 0; box-sizing: border-box;
-            font-family: "Pretendard Variable", Pretendard, -apple-system, sans-serif;
-            -webkit-font-smoothing: antialiased;
-        }
-
-        body {
-            background-color: var(--bg-layer-default);
-            color: var(--gray-1000);
+        .memo-header {
             display: flex;
-            justify-content: center;
-            min-height: 100vh;
-            padding: 24px 16px;
-        }
-
-        .app-container {
+            justify-content: space-between;
             width: 100%;
-            max-width: 480px;
+            align-items: flex-start;
+            gap: 10px;
         }
 
-        /* 3. Header & Proximity */
-        .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 32px;
-        }
-
-        .header-title {
-            display: flex;
-            flex-direction: column;
-        }
-
-        .neighborhood-tag {
-            font-size: 13px;
-            font-weight: 600;
-            color: var(--carrot-orange);
-            margin-bottom: 4px;
-        }
-
-        .header h1 {
-            font-size: 24px;
-            font-weight: 700;
-            letter-spacing: -0.5px;
-        }
-
-        .theme-toggle {
-            background: var(--gray-200);
-            border: none;
-            width: 40px;
-            height: 40px;
-            border-radius: var(--radius-12);
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .theme-toggle svg {
-            width: 20px;
-            height: 20px;
-            fill: var(--gray-800);
-        }
-
-        /* 4. Progress Card */
-        .progress-section {
-            background-color: var(--gray-100);
-            padding: 20px;
-            border-radius: var(--radius-16);
-            margin-bottom: 24px;
-            border: 1px solid var(--stroke-subtle);
-        }
-
-        .progress-label {
+        .memo-text {
+            white-space: pre-wrap;
+            word-break: break-all;
             font-size: 14px;
-            font-weight: 700;
-            color: var(--gray-800);
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 12px;
-        }
-
-        .progress-bar-bg {
-            background-color: var(--gray-400);
-            height: 6px;
-            border-radius: var(--radius-pill);
-            overflow: hidden;
-        }
-
-        .progress-bar-fill {
-            background-color: var(--carrot-orange);
-            height: 100%;
-            width: 0%;
-            transition: width 0.4s ease-out;
-        }
-
-        /* 5. Input Section */
-        .input-card {
-            background: var(--white);
-            border: 1px solid var(--gray-400);
-            border-radius: var(--radius-12);
-            padding: 16px;
-            margin-bottom: 32px;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            box-shadow: var(--shadow-s2);
-        }
-
-        .input-row { display: flex; gap: 8px; }
-
-        input[type="text"] {
+            line-height: 1.5;
+            color: var(--txt1);
             flex: 1;
-            border: none;
-            background: var(--gray-100);
-            padding: 12px 16px;
-            border-radius: var(--radius-8);
-            font-size: 15px;
-            outline: none;
-            color: var(--gray-1000);
-        }
-
-        input[type="time"] {
-            border: none;
-            background: var(--gray-100);
-            padding: 10px;
-            border-radius: var(--radius-8);
-            font-weight: 600;
-            outline: none;
-            color: var(--gray-1000);
-        }
-
-        .primary-button {
-            background-color: var(--carrot-orange);
-            color: var(--white);
-            border: none;
-            padding: 14px;
-            border-radius: var(--radius-8);
-            font-weight: 700;
-            font-size: 16px;
             cursor: pointer;
-            transition: background 0.2s;
         }
 
-        .primary-button:active { background-color: var(--carrot-orange-deep); }
+        .memo-date {
+            font-size: 10px;
+            color: var(--txt2);
+        }
 
-        /* 6. Task Item */
-        .task-list { display: flex; flex-direction: column; gap: 12px; }
-
-        .task-item {
-            background: var(--white);
-            padding: 16px;
-            border-radius: var(--radius-12);
-            border: 1px solid var(--stroke-subtle);
+        .memo-btns {
             display: flex;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+
+        #loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg);
+            display: flex;
+            justify-content: center;
             align-items: center;
-            justify-content: space-between;
-        }
-
-        .task-info { display: flex; flex-direction: column; gap: 4px; flex: 1; }
-
-        .task-time-label {
-            font-size: 12px;
-            font-weight: 700;
-            color: var(--carrot-orange);
-        }
-
-        .task-title {
-            font-size: 16px;
-            font-weight: 500;
-            color: var(--gray-1000);
-        }
-
-        .task-title.completed {
-            color: var(--gray-700);
-            text-decoration: line-through;
-        }
-
-        .task-actions { display: flex; align-items: center; gap: 16px; }
-
-        /* 7. Karrot Switch Style */
-        .switch {
-            position: relative;
-            display: inline-block;
-            width: 44px;
-            height: 24px;
-        }
-
-        .switch input { opacity: 0; width: 0; height: 0; }
-
-        .slider {
-            position: absolute; cursor: pointer;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background-color: var(--gray-400);
-            transition: .3s;
-            border-radius: var(--radius-pill);
-        }
-
-        .slider:before {
-            position: absolute; content: "";
-            height: 18px; width: 18px;
-            left: 3px; bottom: 3px;
-            background-color: white;
-            transition: .3s;
-            border-radius: 50%;
-        }
-
-        input:checked + .slider { background-color: var(--carrot-orange); }
-        input:checked + .slider:before { transform: translateX(20px); }
-
-        .delete-x {
-            background: none; border: none;
-            color: var(--gray-700);
-            font-size: 20px;
-            cursor: pointer;
-            padding: 4px;
-        }
-
-        .empty-state {
-            text-align: center;
-            margin-top: 60px;
-            color: var(--gray-700);
-            font-size: 14px;
+            z-index: 9999;
+            font-weight: bold;
         }
     </style>
 </head>
+
 <body>
+    <div id="loading-overlay">데이터 동기화 중...</div>
 
-<div class="app-container">
-    <header class="header">
-        <div class="header-title">
-            <span class="neighborhood-tag">망원동 지우님</span>
-            <h1>동네 할 일</h1>
-        </div>
-        <button class="theme-toggle" id="theme-btn">
-            <span id="theme-icon">
-                <!-- Moon Icon -->
-                <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
-            </span>
-        </button>
-    </header>
+    <div class="mobile-container">
+        <header class="app-header">
+            <div class="header-left">
+                <h1 class="logo">mjin</h1>
+                <span id="sync-status" style="font-size:11px; color:#999; margin-left:6px;">연결 중...</span>
+            </div>
+            <div class="header-right">
+                <button onclick="showReport()" class="btn-report">📊 리포트</button>
+                <button onclick="resetAllData()" class="btn-theme" title="초기화">🗑️</button>
+                <button id="theme-toggle" class="btn-theme">🌙</button>
+            </div>
+        </header>
 
-    <div class="progress-section">
-        <div class="progress-label">
-            <span>오늘 마친 일</span>
-            <span id="progress-percent">0%</span>
+        <div id="day-strip" class="day-strip"></div>
+
+        <nav class="week-nav">
+            <button onclick="moveDay(-1)" class="nav-arrow arrow-prev" style=" transform: rotate(180deg);">
+                <svg width="6" height="10" viewBox="0 0 6 10" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path opacity="0.3" d="M1 1L5 5L1 9" stroke="black" />
+                </svg>
+            </button>
+            <div class="nav-center">
+                <button id="current-focus-date" class="view-date-text calendar-open" onclick="openCalendar()" aria-label="월간 달력 열기"></button>
+                <button onclick="setToday()" class="btn-today-mini">오늘</button>
+            </div>
+            <button onclick="moveDay(1)" class="nav-arrow arrow-next">
+                <svg width="6" height="10" viewBox="0 0 6 10" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path opacity="0.3" d="M1 1L5 5L1 9" stroke="black" />
+                </svg>
+            </button>
+        </nav>
+
+        <div id="selected-holiday" class="selected-holiday" hidden></div>
+
+        <section class="daily-msg-section" onclick="editDailyMsg()">
+            <div class="msg-box"><span class="msg-icon">💬</span>
+                <p id="daily-msg-text">한마디를 입력해주세요.</p>
+            </div>
+        </section>
+
+        <section class="day-summary">
+            <div class="sum-box"><span class="label">이 날의 지출</span><span class="val" id="day-expense">0</span></div>
+            <div class="sum-box"><span class="label">남은 할일</span><span class="val" id="day-todo-count">0</span></div>
+        </section>
+
+        <div class="main-tabs">
+            <button class="m-tab active" onclick="switchTab('acc')">💰 가계부</button>
+            <button class="m-tab" onclick="switchTab('todo')">✅ 할 일</button>
+            <button class="m-tab" onclick="switchTab('memo')">📝 메모</button>
         </div>
-        <div class="progress-bar-bg">
-            <div class="progress-bar-fill" id="progress-fill"></div>
+
+        <main class="content">
+            <!-- 가계부 -->
+            <div id="section-acc" class="tab-content active">
+                <div class="input-form">
+                    <div class="row">
+                        <select id="acc-cat" class="kakao-input cat-select" style="flex:0.4">
+                            <option value="식비">🍔 식비</option>
+                            <option value="교통비">🚌 교통비</option>
+                            <option value="문화비">🎬 문화비</option>
+                            <option value="쇼핑">🛍️ 쇼핑</option>
+                            <option value="기타">✨ 기타</option>
+                        </select>
+                        <input type="number" id="acc-amount" class="kakao-input" placeholder="금액"
+                            style="flex:0.6; width: 100%;">
+                    </div>
+                    <div class="row"><input type="text" id="acc-desc" class="kakao-input" placeholder="상세 내역 입력"
+                            style="flex:1"></div>
+                    <div class="row-sub">
+                        <div class="fixed-options">
+                            <label class="check-label"><input type="checkbox" id="acc-fixed"> 고정지출</label>
+                            <select id="acc-fixed-period" class="kakao-input cat-select">
+                                <option value="every">매일</option>
+                                <option value="weekday">월~금</option>
+                            </select>
+                        </div>
+                        <button onclick="addDailyEntry()" class="btn-add">등록</button>
+                    </div>
+                </div>
+                <ul id="acc-list" class="kakao-list"></ul>
+            </div>
+
+            <!-- 할 일 -->
+            <div id="section-todo" class="tab-content">
+                <div class="input-form">
+                    <div class="row">
+                        <input type="time" id="todo-time" class="kakao-input" style="flex:0.3" value="08:00">
+                        <input type="text" id="todo-input" class="kakao-input" placeholder="할 일 입력"
+                            style="flex:0.7; width: 100%;">
+                    </div>
+                    <div class="row-sub">
+                        <div class="fixed-options">
+                            <label class="check-label"><input type="checkbox" id="todo-repeat"> 반복일정</label>
+                            <select id="todo-repeat-period" class="kakao-input cat-select">
+                                <option value="every">매일</option>
+                                <option value="weekday">월~금</option>
+                            </select>
+                        </div>
+                        <button onclick="addDailyTodo()" class="btn-add">등록</button>
+                    </div>
+                </div>
+                <ul id="todo-list" class="kakao-list"></ul>
+            </div>
+
+            <!-- 메모장 -->
+            <div id="section-memo" class="tab-content">
+                <div class="input-form">
+                    <textarea id="memo-input" class="kakao-input" placeholder="여기에 메모를 작성하세요..."
+                        style="width:100%; height:46.03px; resize:none; line-height:1.5; border-radius:10px;"></textarea>
+                    <div class="row-sub">
+                        <span></span>
+                        <button onclick="addMemo()" class="btn-add">메모 저장</button>
+                    </div>
+                </div>
+                <ul id="memo-list" class="kakao-list"></ul>
+            </div>
+        </main>
+    </div>
+
+    <div id="calendar-modal" class="modal" role="dialog" aria-modal="true" aria-label="월간 달력" onclick="if(event.target === this) closeCalendar()">
+        <div class="modal-content calendar-content">
+            <div class="calendar-heading">
+                <button class="calendar-arrow" onclick="changeCalendarMonth(-1)" aria-label="이전 달">‹</button>
+                <h3 id="calendar-title"></h3>
+                <button class="calendar-arrow" onclick="changeCalendarMonth(1)" aria-label="다음 달">›</button>
+            </div>
+            <div class="calendar-weekdays"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+            <div id="calendar-grid" class="calendar-grid"></div>
+            <p id="holiday-status" class="holiday-status"></p>
+            <button onclick="closeCalendar()" class="btn-close">닫기</button>
         </div>
     </div>
 
-    <div class="input-card">
-        <div class="input-row">
-            <input type="text" id="todo-input" placeholder="이웃과 약속이나 할 일을 적어보세요">
-            <input type="time" id="todo-time">
+    <div id="report-modal" class="modal">
+        <div class="modal-content">
+            <h3>소비 리포트</h3>
+            <h4 style="margin:16px 0 8px;">이번 달 · 지난 달 비교</h4>
+            <div id="report-compare-body" style="display:flex; gap:10px;"></div>
+            <div id="report-compare-diff" style="text-align:center; font-size:13px; margin-top:6px; color:#888;"></div>
+            <h4 style="margin:16px 0 8px;">최근 7일</h4>
+            <div id="report-weekly-body"></div>
+            <h4 style="margin:16px 0 8px;">월별 합계</h4>
+            <div class="report-month-box" id="report-monthly-body"></div>
+            <button onclick="closeModal()" class="btn-close">닫기</button>
         </div>
-        <button class="primary-button" onclick="addTask()">작성하기</button>
     </div>
 
-    <div id="task-list" class="task-list"></div>
-    <div id="empty-msg" class="empty-state">아직 우리 동네에 올라온 할 일이 없어요.</div>
-</div>
+    <script>
+        const toDateKey = (date) => {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        };
+        const parseLocalDate = (dateStr) => {
+            const [y, m, d] = dateStr.split('-').map(Number);
+            return new Date(y, m - 1, d);
+        };
 
-<script>
-    let tasks = [];
-    let isDarkMode = false;
-
-    const moonIcon = `<svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
-    const sunIcon = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>`;
-
-    const themeBtn = document.getElementById('theme-btn');
-    themeBtn.addEventListener('click', () => {
-        isDarkMode = !isDarkMode;
-        document.documentElement.setAttribute('data-theme', isDarkMode ? 'dark' : 'light');
-        document.getElementById('theme-icon').innerHTML = isDarkMode ? sunIcon : moonIcon;
-    });
-
-    function addTask() {
-        const input = document.getElementById('todo-input');
-        const timeInput = document.getElementById('todo-time');
-        if (input.value.trim()) {
-            tasks.push({ 
-                id: Date.now(), 
-                text: input.value.trim(), 
-                time: timeInput.value || "", 
-                completed: false 
-            });
-            input.value = "";
-            timeInput.value = "";
-            render();
+        // 한국 공휴일: 공개 API 데이터를 연도별로 저장해 다시 방문할 때도 표시합니다.
+        const holidayCache = new Map();
+        const holidayRequests = new Map();
+        const holidayErrors = new Set();
+        let calendarMonth = null;
+        function getHoliday(dateKey) { return holidayCache.get(Number(dateKey.slice(0, 4)))?.[dateKey] || ''; }
+        async function loadHolidays(year) {
+            if (holidayCache.has(year)) return;
+            if (holidayRequests.has(year)) return holidayRequests.get(year);
+            const request = (async () => {
+                const cacheKey = `mjin-holidays-KR-${year}`;
+                try {
+                    const stored = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+                    if (stored && stored.savedAt && Date.now() - stored.savedAt < 7 * 86400000 && stored.days) {
+                        holidayCache.set(year, stored.days);
+                        renderHolidayViews();
+                        return;
+                    }
+                } catch (_) { /* 저장소 사용이 제한된 경우 온라인으로 조회 */ }
+                try {
+                    const response = await fetch(`https://date.nager.at/api/v3/PublicHolidays/${year}/KR`);
+                    if (!response.ok) throw new Error('공휴일 조회 실패');
+                    const entries = await response.json();
+                    const days = {};
+                    for (const entry of entries) {
+                        if (entry.global !== false && entry.types?.includes('Public')) {
+                            days[entry.date] = entry.localName || entry.name;
+                        }
+                    }
+                    holidayCache.set(year, days);
+                    holidayErrors.delete(year);
+                    try { localStorage.setItem(cacheKey, JSON.stringify({ savedAt: Date.now(), days })); } catch (_) { /* 저장소가 가득 차도 표시 */ }
+                } catch (_) {
+                    // 이전에 저장된 데이터가 있다면 연결 오류에도 활용합니다.
+                    try { holidayCache.set(year, JSON.parse(localStorage.getItem(cacheKey) || 'null')?.days || {}); }
+                    catch (_) { holidayCache.set(year, {}); }
+                    holidayErrors.add(year);
+                }
+                renderHolidayViews();
+            })();
+            holidayRequests.set(year, request);
+            try { await request; } finally { holidayRequests.delete(year); }
         }
-    }
+        function renderHolidayViews() {
+            if (isInitialized) { renderDayStrip(); renderSelectedHoliday(); }
+            if (calendarMonth && document.getElementById('calendar-modal').style.display === 'flex') renderCalendar();
+        }
+        function renderSelectedHoliday() {
+            const label = document.getElementById('selected-holiday');
+            const name = getHoliday(selectedDate);
+            label.hidden = !name;
+            label.textContent = name ? `🇰🇷 ${name} · 공휴일` : '';
+        }
+        function openCalendar() {
+            calendarMonth = new Date(parseLocalDate(selectedDate).getFullYear(), parseLocalDate(selectedDate).getMonth(), 1);
+            document.getElementById('calendar-modal').style.display = 'flex';
+            renderCalendar();
+        }
+        function closeCalendar() { document.getElementById('calendar-modal').style.display = 'none'; }
+        function changeCalendarMonth(delta) {
+            calendarMonth.setMonth(calendarMonth.getMonth() + delta);
+            renderCalendar();
+        }
+        function chooseCalendarDate(dateKey) { selectedDate = dateKey; closeCalendar(); render(); }
+        function renderCalendar() {
+            const year = calendarMonth.getFullYear(), month = calendarMonth.getMonth();
+            document.getElementById('calendar-title').textContent = `${year}년 ${month + 1}월`;
+            const grid = document.getElementById('calendar-grid');
+            grid.replaceChildren();
+            const firstWeekday = new Date(year, month, 1).getDay();
+            for (let i = 0; i < firstWeekday; i++) grid.appendChild(document.createElement('span'));
+            const days = new Date(year, month + 1, 0).getDate();
+            for (let day = 1; day <= days; day++) {
+                const key = toDateKey(new Date(year, month, day));
+                const holiday = getHoliday(key);
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = `calendar-day${holiday ? ' holiday' : ''}${key === selectedDate ? ' selected' : ''}${(firstWeekday + day - 1) % 7 === 0 ? ' sunday' : ''}`;
+                button.setAttribute('aria-label', `${key}${holiday ? ` ${holiday} 공휴일` : ''}`);
+                const number = document.createElement('strong'); number.textContent = day;
+                const name = document.createElement('small'); name.textContent = holiday;
+                button.append(number, name);
+                button.onclick = () => chooseCalendarDate(key);
+                grid.appendChild(button);
+            }
+            document.getElementById('holiday-status').textContent = holidayErrors.has(year) ? '공휴일을 불러오지 못했습니다. 연결 후 다시 열어주세요.' : holidayCache.has(year) ? '' : '공휴일을 불러오는 중...';
+            loadHolidays(year);
+        }
 
-    function deleteTask(id) {
-        tasks = tasks.filter(t => t.id !== id);
-        render();
-    }
+        const firebaseConfig = {
+            apiKey: "AIzaSyCRUUURJjH1r5YPe4lZdmZgWDehALSn43I",
+            authDomain: "mjin-today.firebaseapp.com",
+            databaseURL: "https://mjin-today-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "mjin-today",
+            storageBucket: "mjin-today.firebasestorage.app",
+            messagingSenderId: "739442717844",
+            appId: "1:739442717844:web:86c5339f16f4e198d43081"
+        };
+        const SYNC_PATH = "mjin_daily_data";
 
-    function toggleTask(id) {
-        tasks = tasks.map(t => t.id === id ? { ...t, completed: !t.completed } : t);
-        render();
-    }
+        firebase.initializeApp(firebaseConfig);
+        const dbRef = firebase.database().ref(SYNC_PATH);
 
-    function render() {
-        const listEl = document.getElementById('task-list');
-        listEl.innerHTML = '';
+        let db = {}, fixedAcc = [], fixedTodo = [], memos = [];
+        let realToday = toDateKey(new Date());
+        let selectedDate = realToday;
+        let isInitialized = false;
 
-        const sortedTasks = [...tasks].sort((a, b) => (a.time > b.time ? 1 : -1));
-
-        sortedTasks.forEach(task => {
-            const item = document.createElement('div');
-            item.className = 'task-item';
-            const timeHtml = task.time ? `<span class="task-time-label">${task.time}</span>` : '';
-            
-            item.innerHTML = `
-                <div class="task-info">
-                    ${timeHtml}
-                    <span class="task-title ${task.completed ? 'completed' : ''}">${task.text}</span>
-                </div>
-                <div class="task-actions">
-                    <label class="switch">
-                        <input type="checkbox" ${task.completed ? 'checked' : ''} onchange="toggleTask(${task.id})">
-                        <span class="slider"></span>
-                    </label>
-                    <button class="delete-x" onclick="deleteTask(${task.id})">×</button>
-                </div>
-            `;
-            listEl.appendChild(item);
+        dbRef.on('value', (snapshot) => {
+            const data = snapshot.val();
+            if (data) {
+                db = data.db || {};
+                fixedAcc = data.fixedAcc || [];
+                fixedTodo = data.fixedTodo || [];
+                memos = data.memos || [];
+            }
+            isInitialized = true;
+            document.getElementById('loading-overlay').style.display = 'none';
+            document.getElementById('sync-status').innerText = '✅ 동기화됨';
+            render();
         });
 
-        const total = tasks.length;
-        const done = tasks.filter(t => t.completed).length;
-        const percent = total === 0 ? 0 : Math.round((done / total) * 100);
-        
-        document.getElementById('progress-fill').style.width = percent + '%';
-        document.getElementById('progress-percent').innerText = percent + '%';
-        document.getElementById('empty-msg').style.display = total === 0 ? 'block' : 'none';
-    }
-</script>
+        function ensureDay(dateStr) {
+            if (!db[dateStr]) {
+                db[dateStr] = { acc: [], todo: [], done: [], msg: "", accOverrides: {}, todoOverrides: {} };
+            } else {
+                if (!db[dateStr].acc) db[dateStr].acc = [];
+                if (!db[dateStr].todo) db[dateStr].todo = [];
+                if (!db[dateStr].done) db[dateStr].done = [];
+                if (!db[dateStr].accOverrides) db[dateStr].accOverrides = {};
+                if (!db[dateStr].todoOverrides) db[dateStr].todoOverrides = {};
+            }
+            return db[dateStr];
+        }
 
+        function save(scope) {
+            if (!isInitialized) return;
+            let ref, payload;
+            if (scope === 'day') { ref = dbRef.child('db/' + selectedDate); payload = db[selectedDate]; }
+            else if (scope === 'fixedAcc') { ref = dbRef.child('fixedAcc'); payload = fixedAcc; }
+            else if (scope === 'fixedTodo') { ref = dbRef.child('fixedTodo'); payload = fixedTodo; }
+            else if (scope === 'memos') { ref = dbRef.child('memos'); payload = memos; }
+            else { ref = dbRef; payload = { db, fixedAcc, fixedTodo, memos }; }
+            ref.set(payload);
+        }
+
+        // --- 메모 기능 ---
+        function addMemo() {
+            const input = document.getElementById('memo-input');
+            const text = input.value.trim();
+            if (!text) return;
+            const newMemo = {
+                id: Date.now(),
+                text: text,
+                date: new Date().toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+            };
+            memos.unshift(newMemo);
+            save('memos');
+            input.value = '';
+            render();
+        }
+
+        function removeMemo(id) {
+            if (!confirm('삭제하시겠습니까?')) return;
+            memos = memos.filter(m => m.id !== id);
+            save('memos');
+            render();
+        }
+
+        // [추가] 메모 수정 함수
+        function editMemo(id) {
+            const memoIndex = memos.findIndex(m => m.id === id);
+            if (memoIndex === -1) return;
+
+            const newText = prompt("메모를 수정하세요:", memos[memoIndex].text);
+            if (newText !== null && newText.trim() !== "") {
+                memos[memoIndex].text = newText.trim();
+                // 수정 시 날짜 뒤에 (수정됨) 표시
+                const now = new Date().toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+                memos[memoIndex].date = now + " (수정됨)";
+                save('memos');
+                render();
+            }
+        }
+
+        function render() {
+            if (!isInitialized) return;
+            ensureDay(selectedDate);
+
+            document.getElementById('current-focus-date').innerText = selectedDate.replace(/-/g, '.');
+            document.getElementById('daily-msg-text').innerText = getEffectiveMsg(selectedDate);
+            renderDayStrip();
+            renderSelectedHoliday();
+
+            const dayOfWeek = parseLocalDate(selectedDate).getDay();
+            const isWeekday = dayOfWeek >= 1 && dayOfWeek <= 5;
+
+            // 1. 가계부
+            const accList = document.getElementById('acc-list'); accList.innerHTML = '';
+            let dayTotal = 0;
+            const accOverrides = db[selectedDate].accOverrides || {};
+            const activeFixedAcc = fixedAcc.filter(i => i.fixedPeriod === 'weekday' ? isWeekday : true)
+                .map(i => accOverrides[i.id] ? { ...i, ...accOverrides[i.id], isOverridden: true } : i);
+            const sortedAcc = [...activeFixedAcc, ...db[selectedDate].acc].sort((a, b) => b.id - a.id);
+            sortedAcc.forEach(i => {
+                dayTotal += i.amount;
+                accList.innerHTML += `<li class="list-item"><div class="item-info"><small>${i.category} ${i.isFixed ? '(고정)' : ''}${i.isOverridden ? ' <span class="ov-badge">✎수정됨</span>' : ''}</small><div class="name">${i.desc}</div></div><div class="amount-area"><span>${i.amount.toLocaleString()}원</span><button class="btn-icon-del" onclick="removeAcc(${i.isFixed}, ${i.id})">🗑️</button></div></li>`;
+            });
+            document.getElementById('day-expense').innerText = dayTotal.toLocaleString() + "원";
+
+            // 2. 할 일
+            const todoList = document.getElementById('todo-list'); todoList.innerHTML = '';
+            const todoOverrides = db[selectedDate].todoOverrides || {};
+            const activeFixedTodo = fixedTodo.filter(i => i.fixedPeriod === 'weekday' ? isWeekday : true)
+                .map(i => todoOverrides[i.id] ? { ...i, ...todoOverrides[i.id], isOverridden: true } : i);
+            const sortedTodo = [...activeFixedTodo, ...db[selectedDate].todo].sort((a, b) => b.time.localeCompare(a.time) || b.id - a.id);
+            let pendingCount = 0;
+            sortedTodo.forEach(t => {
+                const isDone = (db[selectedDate].done || []).includes(String(t.id));
+                if (!isDone) pendingCount++;
+                todoList.innerHTML += `<li class="list-item ${isDone ? 'done' : ''}"><div class="todo-item" onclick="toggleTodo('${t.id}')"><div class="t-icon"></div><div class="item-info"><small>${t.time} ${t.isFixed ? '(반복)' : ''}</small><div class="name">${t.text}</div></div></div><button class="btn-icon-del" onclick="removeTodo(${t.isFixed}, ${t.id})">🗑️</button></li>`;
+            });
+            document.getElementById('day-todo-count').innerText = pendingCount + "개";
+
+            // 3. 메모 렌더링 (수정 버튼 및 이벤트 추가)
+            const memoList = document.getElementById('memo-list'); memoList.innerHTML = '';
+            memos.forEach(m => {
+                memoList.innerHTML += `
+                    <li class="list-item memo-item">
+                        <div class="memo-header">
+                            <div class="memo-text" onclick="editMemo(${m.id})">${m.text}</div>
+                            <div class="memo-btns">
+                                <button class="btn-icon-edit" onclick="editMemo(${m.id})">✏️</button>
+                                <button class="btn-icon-del" onclick="removeMemo(${m.id})">🗑️</button>
+                            </div>
+                        </div>
+                        <div class="memo-date">${m.date}</div>
+                    </li>`;
+            });
+        }
+
+        function getEffectiveMsg(dateStr) {
+            if (db[dateStr] && db[dateStr].msg) return db[dateStr].msg;
+            const pastDates = Object.keys(db).filter(d => d < dateStr && db[d].msg).sort().reverse();
+            return pastDates.length > 0 ? db[pastDates[0]].msg : "오늘의 한마디를 입력해보세요.";
+        }
+
+        function renderDayStrip() {
+            const strip = document.getElementById('day-strip'); strip.innerHTML = '';
+            let d = parseLocalDate(selectedDate); d.setDate(d.getDate() - d.getDay());
+            for (let i = 0; i < 7; i++) {
+                const dK = toDateKey(d);
+                const item = document.createElement('div');
+                const holiday = getHoliday(dK);
+                item.className = `strip-item ${dK === selectedDate ? 'active' : ''} ${holiday ? 'holiday' : ''} ${d.getDay() === 0 ? 'sunday' : ''}`;
+                item.title = holiday || '';
+                item.setAttribute('aria-label', `${dK}${holiday ? ` ${holiday} 공휴일` : ''}`);
+                item.innerHTML = `<span>${['일', '월', '화', '수', '목', '금', '토'][d.getDay()]}</span><strong>${d.getDate()}</strong>${holiday ? '<i class="holiday-dot" aria-hidden="true"></i>' : ''}`;
+                item.onclick = () => { selectedDate = dK; render(); };
+                strip.appendChild(item);
+                d.setDate(d.getDate() + 1);
+            }
+            loadHolidays(parseLocalDate(selectedDate).getFullYear());
+            loadHolidays(parseLocalDate(selectedDate).getFullYear() + (parseLocalDate(selectedDate).getMonth() === 11 ? 1 : 0));
+            if (parseLocalDate(selectedDate).getMonth() === 0) loadHolidays(parseLocalDate(selectedDate).getFullYear() - 1);
+        }
+
+        function setToday() { realToday = toDateKey(new Date()); selectedDate = realToday; render(); }
+        function moveDay(v) { let d = parseLocalDate(selectedDate); d.setDate(d.getDate() + v); selectedDate = toDateKey(d); render(); }
+        function editDailyMsg() { ensureDay(selectedDate); const n = prompt(`한마디 수정`, getEffectiveMsg(selectedDate)); if (n !== null) { db[selectedDate].msg = n; save('day'); render(); } }
+        function toggleTodo(id) {
+            ensureDay(selectedDate);
+            if (!db[selectedDate].done) db[selectedDate].done = [];
+            const idx = db[selectedDate].done.indexOf(String(id));
+            if (idx > -1) db[selectedDate].done.splice(idx, 1); else db[selectedDate].done.push(String(id));
+            save('day'); render();
+        }
+        function addDailyEntry() {
+            ensureDay(selectedDate);
+            const d = document.getElementById('acc-desc'), a = document.getElementById('acc-amount'), c = document.getElementById('acc-cat'), f = document.getElementById('acc-fixed'), p = document.getElementById('acc-fixed-period');
+            if (!d.value || !a.value) return;
+            const newItem = { id: Date.now(), category: c.value, desc: d.value, amount: parseInt(a.value), isFixed: f.checked, fixedPeriod: p.value };
+            if (f.checked) fixedAcc.push(newItem); else db[selectedDate].acc.push(newItem);
+            save(f.checked ? 'fixedAcc' : 'day'); render(); d.value = ''; a.value = ''; f.checked = false;
+        }
+        function addDailyTodo() {
+            ensureDay(selectedDate);
+            const i = document.getElementById('todo-input'), t = document.getElementById('todo-time'), r = document.getElementById('todo-repeat'), p = document.getElementById('todo-repeat-period');
+            if (!i.value) return;
+            const newItem = { id: Date.now(), time: t.value, text: i.value, isFixed: r.checked, fixedPeriod: p.value };
+            if (r.checked) fixedTodo.push(newItem); else db[selectedDate].todo.push(newItem);
+            save(r.checked ? 'fixedTodo' : 'day'); render(); i.value = ''; r.checked = false;
+        }
+        function removeAcc(f, id) { ensureDay(selectedDate); if (f) fixedAcc = fixedAcc.filter(x => x.id !== id); else db[selectedDate].acc = db[selectedDate].acc.filter(x => x.id !== id); save(f ? 'fixedAcc' : 'day'); render(); }
+        function removeTodo(f, id) { ensureDay(selectedDate); if (f) fixedTodo = fixedTodo.filter(x => x.id !== id); else db[selectedDate].todo = db[selectedDate].todo.filter(x => x.id !== id); save(f ? 'fixedTodo' : 'day'); render(); }
+        function switchTab(t) { document.querySelectorAll('.m-tab').forEach(b => b.classList.remove('active')); document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active')); event.currentTarget.classList.add('active'); document.getElementById('section-' + t).classList.add('active'); }
+        function closeModal() { document.getElementById('report-modal').style.display = 'none'; }
+        function resetAllData() { if (confirm('정말로 모든 데이터를 삭제하시겠습니까?')) { db = {}; fixedAcc = []; fixedTodo = []; memos = []; save(); render(); } }
+
+        function getDayFixedTotal(dateStr) {
+            const d = parseLocalDate(dateStr); const isWeekday = d.getDay() >= 1 && d.getDay() <= 5;
+            const ov = (db[dateStr] && db[dateStr].accOverrides) || {};
+            return fixedAcc.filter(i => i.fixedPeriod === 'weekday' ? isWeekday : true).reduce((s, i) => s + (ov[i.id] ? ov[i.id].amount : i.amount), 0);
+        }
+        function getMonthlyTotal(monthStr) {
+            const [y, m] = monthStr.split('-').map(Number); const lastDay = new Date(y, m, 0).getDate(); let t = 0;
+            for (let i = 1; i <= lastDay; i++) {
+                const dK = `${y}-${String(m).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
+                t += getDayFixedTotal(dK); if (db[dK]) t += (db[dK].acc || []).reduce((a, b) => a + b.amount, 0);
+            }
+            return t;
+        }
+        function showReport() {
+            const weeklyBody = document.getElementById('report-weekly-body'), monthlyBody = document.getElementById('report-monthly-body'), compBody = document.getElementById('report-compare-body');
+            const thisM = realToday.substring(0, 7);
+            const lastM = (() => { const [y, m] = thisM.split('-').map(Number); const d = new Date(y, m - 2, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; })();
+            const thisT = getMonthlyTotal(thisM), lastT = getMonthlyTotal(lastM);
+            compBody.innerHTML = `<div style="flex:1;text-align:center;padding:10px;background:rgba(0,0,0,0.03);border-radius:10px;"><div class="month-info-sub">${thisM}</div><div class="month-main-val">${thisT.toLocaleString()}원</div></div><div style="flex:1;text-align:center;padding:10px;background:rgba(0,0,0,0.03);border-radius:10px;"><div class="month-info-sub">${lastM}</div><div class="month-main-val">${lastT.toLocaleString()}원</div></div>`;
+            const diff = thisT - lastT; document.getElementById('report-compare-diff').innerText = diff === 0 ? '지난달과 같아요' : (diff > 0 ? `지난달보다 ${diff.toLocaleString()}원 더 썼어요` : `지난달보다 ${Math.abs(diff).toLocaleString()}원 덜 썼어요`);
+            weeklyBody.innerHTML = ''; for (let i = 0; i < 7; i++) { const d = new Date(); d.setDate(d.getDate() - i); const dK = toDateKey(d); let val = getDayFixedTotal(dK); if (db[dK]) val += (db[dK].acc || []).reduce((a, b) => a + b.amount, 0); weeklyBody.innerHTML += `<div class="report-row"><span>${dK.substring(5)}</span><strong>${val.toLocaleString()}원</strong></div>`; }
+            const months = [...new Set([...Object.keys(db).map(k => k.substring(0, 7)), thisM])].sort().reverse();
+            monthlyBody.innerHTML = ''; months.forEach(m => { const t = getMonthlyTotal(m); monthlyBody.innerHTML += `<div class="report-row_ ${m === thisM ? 'current-month' : ''}"><span>${m}${m === thisM ? ' (이번달)' : ''}</span><strong>${t.toLocaleString()}원</strong></div>`; });
+            document.getElementById('report-modal').style.display = 'flex';
+        }
+
+        document.getElementById('theme-toggle').addEventListener('click', () => {
+            document.body.classList.toggle('dark-mode');
+            document.getElementById('theme-toggle').innerText = document.body.classList.contains('dark-mode') ? '☀️' : '🌙';
+        });
+
+        setInterval(() => {
+            const now = toDateKey(new Date());
+            if (now !== realToday) {
+                realToday = now;
+                if (selectedDate === realToday) render();
+            }
+        }, 60000);
+    </script>
 </body>
+
 </html>
